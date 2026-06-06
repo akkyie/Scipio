@@ -18,6 +18,10 @@ let package = Package(
             name: "Client",
             dependencies: ["MacroPlugin"]
         ),
-        .macro(name: "MacroPlugin"),
+        .macro(
+            name: "MacroPlugin",
+            dependencies: ["SyntaxSupport"]
+        ),
+        .target(name: "SyntaxSupport"),
     ]
 )

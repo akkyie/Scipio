@@ -145,17 +145,13 @@ private final class BuildProductsResolver {
     }
 
     private func resolveBuildProduct(from rootTarget: ResolvedModule) throws -> Set<BuildProduct> {
-        let dependencyProducts = Set(try rootTarget.recursiveModuleDependencies()
-            .flatMap(buildProducts(from:)))
-
         switch descriptionPackage.mode {
         case .createPackage:
             // In create mode, rootTarget should be built
-            let rootTargetProducts = try buildProducts(from: rootTarget)
-            return rootTargetProducts.union(dependencyProducts)
+            return try buildProducts(from: rootTarget)
         case .prepareDependencies:
             // In prepare mode, rootTarget is just a container. So it should be skipped.
-            return dependencyProducts
+            return Set(try rootTarget.dependencies.flatMap(buildProducts(from:)))
         }
     }
 
@@ -174,7 +170,7 @@ private final class BuildProductsResolver {
             return buildProducts
         }
 
-        let dependencyProducts = try target.recursiveDependencies().compactMap(\.module).flatMap(buildProducts(from:))
+        let dependencyProducts = try target.dependencies.flatMap(buildProducts(from:))
 
         let buildProducts = Set([rootTargetProduct] + dependencyProducts)
         buildProductsCache.updateValue(buildProducts, forKey: rootTargetProduct)
