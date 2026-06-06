@@ -115,11 +115,16 @@ private final class BuildProductsResolver {
     func resolveBuildProductDependencyGraph() throws -> DependencyGraph<BuildProduct> {
         let targetsToBuild = try targetsToBuild()
         let products = try targetsToBuild.flatMap(resolveBuildProduct(from:))
+        let productIDs = Set(products.map(\.target.name))
 
         return try DependencyGraph<BuildProduct>.resolve(
             Set(products),
             id: \.target.name,
-            childIDs: { $0.target.dependencies.flatMap(\.moduleNames) }
+            childIDs: {
+                $0.target.dependencies
+                    .flatMap(\.moduleNames)
+                    .filter(productIDs.contains)
+            }
         )
     }
 
@@ -155,6 +160,10 @@ private final class BuildProductsResolver {
     }
 
     private func buildProducts(from target: ResolvedModule) throws -> Set<BuildProduct> {
+        guard target.underlying.type == .regular || target.underlying.type == .binary else {
+            return []
+        }
+
         guard let package = descriptionPackage.graph.package(for: target) else {
             return []
         }
@@ -171,5 +180,14 @@ private final class BuildProductsResolver {
         buildProductsCache.updateValue(buildProducts, forKey: rootTargetProduct)
 
         return buildProducts
+    }
+
+    private func buildProducts(from dependency: ResolvedModule.Dependency) throws -> Set<BuildProduct> {
+        switch dependency {
+        case .module(let module, _):
+            return try buildProducts(from: module)
+        case .product(let product, _):
+            return Set(try product.modules.flatMap(buildProducts(from:)))
+        }
     }
 }

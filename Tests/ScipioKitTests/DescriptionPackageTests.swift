@@ -109,4 +109,21 @@ struct DescriptionPackageTests {
             ["SomeBinary"]
         )
     }
+
+    @Test
+    func buildProductsSkipMacroTargetsInPrepareMode() async throws {
+        let rootPath = fixturePath.appendingPathComponent("MacroDependencyPackage")
+        let package = try await DescriptionPackage(
+            packageDirectory: rootPath,
+            mode: .prepareDependencies,
+            resolvedPackagesCachePolicies: [],
+            onlyUseVersionsFromResolvedFile: false
+        )
+        #expect(package.name == "MacroDependencyPackage")
+
+        #expect(
+            try package.resolveBuildProductDependencyGraph().allNodes.map(\.value.target.name).sorted() ==
+            ["Client"]
+        )
+    }
 }
